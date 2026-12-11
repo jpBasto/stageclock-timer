@@ -956,6 +956,15 @@
           clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
         };
 
+        // Swap an icon only when it changes. The dial re-renders every animation
+        // frame, and replacing the SVG under the pointer between mousedown and
+        // mouseup cancels the click on the button that contains it.
+        function setIcon(node, svg) {
+          if (node.dataset.icon === svg) return;
+          node.dataset.icon = svg;
+          node.innerHTML = svg;
+        }
+
         // Load saved preferences
         function loadPreferences() {
           var fallback = {
@@ -1186,13 +1195,13 @@
         function syncThemeDom() {
           if (state.theme === 'dark') {
             document.documentElement.classList.add('dark');
-            el.themeIcon.innerHTML = ICONS.sun;
+            setIcon(el.themeIcon, ICONS.sun);
             el.themeLabel.textContent = 'Light';
             el.themeBtn.setAttribute('aria-label', 'Switch to light theme');
             el.themeBtn.setAttribute('title', 'Switch to light theme (T)');
           } else {
             document.documentElement.classList.remove('dark');
-            el.themeIcon.innerHTML = ICONS.moon;
+            setIcon(el.themeIcon, ICONS.moon);
             el.themeLabel.textContent = 'Dark';
             el.themeBtn.setAttribute('aria-label', 'Switch to dark theme');
             el.themeBtn.setAttribute('title', 'Switch to dark theme (T)');
@@ -1202,14 +1211,14 @@
         function syncFocusDom() {
           if (state.focusMode) {
             document.body.classList.add('focus-mode');
-            el.focusIcon.innerHTML = ICONS.minimize;
+            setIcon(el.focusIcon, ICONS.minimize);
             el.focusLabel.textContent = 'Show Controls';
             el.focusBtn.setAttribute('aria-label', 'Show Controls');
             el.focusBtn.setAttribute('title', 'Show Controls (F)');
             el.focusBtn.setAttribute('aria-pressed', 'true');
           } else {
             document.body.classList.remove('focus-mode');
-            el.focusIcon.innerHTML = ICONS.maximize;
+            setIcon(el.focusIcon, ICONS.maximize);
             el.focusLabel.textContent = 'Focus View';
             el.focusBtn.setAttribute('aria-label', 'Focus View');
             el.focusBtn.setAttribute('title', 'Focus View (F)');
@@ -1530,17 +1539,17 @@
           if (phase === 'overtime') {
             statusLabel = state.status === 'paused' ? 'Overtime · Paused' : 'Overtime';
             el.statusRow.classList.add('is-danger');
-            el.statusIcon.innerHTML = ICONS.alert;
+            setIcon(el.statusIcon, ICONS.alert);
             el.statusIcon.style.display = 'inline-flex';
           } else if (phase === 'red-zone') {
             statusLabel = state.status === 'paused' ? 'Red Zone · Paused' : 'Red Zone · Wrap Up';
             el.statusRow.classList.add('is-danger');
-            el.statusIcon.innerHTML = ICONS.alert;
+            setIcon(el.statusIcon, ICONS.alert);
             el.statusIcon.style.display = 'inline-flex';
           } else if (state.status === 'paused') {
             statusLabel = 'Paused';
             el.statusRow.classList.add('is-paused');
-            el.statusIcon.innerHTML = ICONS.clock;
+            setIcon(el.statusIcon, ICONS.clock);
             el.statusIcon.style.display = 'inline-flex';
           } else if (phase === 'nominal') {
             statusLabel = 'Speaking';
@@ -1568,7 +1577,7 @@
                 ? 'Resume'
                 : 'Start';
           el.startPauseLabel.textContent = primaryLabel;
-          el.startPauseIcon.innerHTML = state.status === 'running' ? ICONS.pause : ICONS.play;
+          setIcon(el.startPauseIcon, state.status === 'running' ? ICONS.pause : ICONS.play);
           el.startPauseBtn.setAttribute('aria-label', primaryLabel);
           el.startPauseBtn.setAttribute('title', primaryLabel + ' (Space)');
           el.startPauseBtn.classList.toggle('is-danger', isDanger);
@@ -1850,7 +1859,7 @@
         });
 
         // Initial render
-        el.resetIcon.innerHTML = ICONS.reset;
+        setIcon(el.resetIcon, ICONS.reset);
         syncThemeDom();
         syncFocusDom();
         renderConfigPanel();
