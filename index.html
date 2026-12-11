@@ -117,9 +117,14 @@
       }
 
       button:focus-visible,
+      a.header-btn:focus-visible,
       input:focus-visible {
         outline: 2px solid var(--red-accent);
         outline-offset: 2px;
+      }
+
+      svg {
+        display: block;
       }
 
       .font-mono-timer {
@@ -1028,6 +1033,9 @@
               isFinite(parsed.config.thresholdValue)
                 ? Math.max(1, parsed.config.thresholdValue)
                 : 15;
+            if (thresholdMode === 'seconds') {
+              thresholdValue = Math.round(thresholdValue);
+            }
             var dialMode =
               parsed && parsed.config && parsed.config.dialMode === 'extra-round'
                 ? 'extra-round'
@@ -1321,7 +1329,7 @@
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className =
-              'preset-btn' + (Math.round(thresholdValue) === val ? ' is-active-red' : '');
+              'preset-btn' + (Math.abs(thresholdValue - val) < 1e-9 ? ' is-active-red' : '');
             btn.textContent = thresholdMode === 'seconds' ? val + 's' : val + '%';
             if (thresholdMode === 'seconds') {
               btn.title = '~' + preset.pct + '% of speaking duration';
@@ -1744,7 +1752,7 @@
             0,
             Math.min(59, parseInt(el.customSeconds.value || '0', 10) || 0)
           );
-          var next = Math.max(5, mins * 60 + secs);
+          var next = Math.min(10800, Math.max(5, mins * 60 + secs));
           if (next === state.config.totalSeconds) {
             // Nothing changed: restore formatting without resetting a running timer
             renderConfigPanel();

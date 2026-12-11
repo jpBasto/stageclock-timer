@@ -8,7 +8,7 @@ Everything lives inside [`index.html`](./index.html) with embedded CSS and vanil
 
 No install, no sign-up: opens straight in your browser.
 
-![StageClock circular presentation timer showing speaking countdown and fixed red overtime wedge](./public/assets/aistudio/image_b99c9c4f.png)
+![StageClock circular presentation timer in Focus View and standard view with dark and light themes](./images/timer_2_ae31b634.gif)
 
 ## Why Use StageClock?
 
@@ -56,13 +56,3 @@ No install, no sign-up: opens straight in your browser.
 ## Customizing
 
 Because the entire app is contained in [`index.html`](./index.html), you can customize theme colors (via the `:root` and `html.dark` CSS variables at the top of the file) or edit default duration presets directly in one place.
-
-## Optional Local Dev Server
-
-Not needed to use the timer. If you want a local server with live reload, the only dependency is Vite:
-
-```bash
-npm install
-npm run dev      # Starts local preview on port 3000
-npm run build    # Outputs static bundle to dist/
-```
