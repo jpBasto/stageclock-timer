@@ -1261,7 +1261,9 @@
           // Dynamic seconds presets (~10%, 15%, 20%, 25% of speaking duration)
           var presets;
           if (thresholdMode === 'percent') {
-            presets = PERCENT_PRESETS.slice();
+            presets = PERCENT_PRESETS.map(function (pct) {
+              return { value: pct, pct: pct };
+            });
           } else {
             var maxRed = Math.max(1, Math.floor(totalSeconds * 0.9));
             var seen = {};
@@ -1270,20 +1272,21 @@
               var sec = Math.min(maxRed, Math.max(1, Math.round((totalSeconds * pct) / 100)));
               if (!seen[sec]) {
                 seen[sec] = true;
-                presets.push(sec);
+                presets.push({ value: sec, pct: pct });
               }
             });
           }
 
           el.thresholdPresets.innerHTML = '';
-          presets.forEach(function (val, idx) {
+          presets.forEach(function (preset) {
+            var val = preset.value;
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className =
               'preset-btn' + (Math.round(thresholdValue) === val ? ' is-active-red' : '');
             btn.textContent = thresholdMode === 'seconds' ? val + 's' : val + '%';
-            if (thresholdMode === 'seconds' && PERCENT_PRESETS[idx]) {
-              btn.title = '~' + PERCENT_PRESETS[idx] + '% of speaking duration';
+            if (thresholdMode === 'seconds') {
+              btn.title = '~' + preset.pct + '% of speaking duration';
             }
             btn.addEventListener('click', function () {
               updateThreshold(thresholdMode, val);
@@ -1525,7 +1528,7 @@
           var statusLabel;
           el.statusRow.classList.remove('is-speaking', 'is-paused', 'is-danger');
           if (phase === 'overtime') {
-            statusLabel = 'Overtime';
+            statusLabel = state.status === 'paused' ? 'Overtime · Paused' : 'Overtime';
             el.statusRow.classList.add('is-danger');
             el.statusIcon.innerHTML = ICONS.alert;
             el.statusIcon.style.display = 'inline-flex';
@@ -1599,7 +1602,7 @@
             return;
           }
           if (runStartEpoch !== null) {
-            state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+            state.elapsedMs = accumulatedMs + (performance.now() - runStartEpoch);
           }
           renderDialAndControls();
           rafId = requestAnimationFrame(tick);
@@ -1607,7 +1610,7 @@
 
         function startTimer() {
           if (state.status === 'running') return;
-          runStartEpoch = Date.now();
+          runStartEpoch = performance.now();
           state.status = 'running';
           renderConfigPanel();
           renderDialAndControls();
@@ -1617,7 +1620,7 @@
           if (bgIntervalId === null) {
             bgIntervalId = setInterval(function () {
               if (state.status === 'running' && document.hidden && runStartEpoch !== null) {
-                state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+                state.elapsedMs = accumulatedMs + (performance.now() - runStartEpoch);
                 renderDialAndControls();
               }
             }, 500);
@@ -1627,7 +1630,7 @@
         function pauseTimer() {
           if (state.status !== 'running') return;
           if (runStartEpoch !== null) {
-            accumulatedMs += Date.now() - runStartEpoch;
+            accumulatedMs += performance.now() - runStartEpoch;
             runStartEpoch = null;
             state.elapsedMs = accumulatedMs;
           }
@@ -1703,7 +1706,13 @@
             0,
             Math.min(59, parseInt(el.customSeconds.value || '0', 10) || 0)
           );
-          updateDuration(Math.max(5, mins * 60 + secs));
+          var next = Math.max(5, mins * 60 + secs);
+          if (next === state.config.totalSeconds) {
+            // Nothing changed: restore formatting without resetting a running timer
+            renderConfigPanel();
+            return;
+          }
+          updateDuration(next);
         }
 
         el.customMinutes.addEventListener('input', function (e) {
@@ -1712,9 +1721,6 @@
             cleaned = '180';
           }
           e.target.value = cleaned;
-          if (cleaned !== '') {
-            commitCustomDuration();
-          }
         });
         el.customMinutes.addEventListener('blur', commitCustomDuration);
         el.customMinutes.addEventListener('keydown', function (e) {
@@ -1730,9 +1736,6 @@
             cleaned = '59';
           }
           e.target.value = cleaned;
-          if (cleaned !== '') {
-            commitCustomDuration();
-          }
         });
         el.customSeconds.addEventListener('blur', commitCustomDuration);
         el.customSeconds.addEventListener('keydown', function (e) {
@@ -1806,7 +1809,7 @@
 
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden && state.status === 'running' && runStartEpoch !== null) {
-            state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+            state.elapsedMs = accumulatedMs + (performance.now() - runStartEpoch);
             renderDialAndControls();
           }
         });
@@ -1825,6 +1828,9 @@
             }
             return;
           }
+
+          // Leave browser and OS shortcuts (Ctrl/Cmd+R, Ctrl/Cmd+F, ...) alone
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
 
           if (e.code === 'Space') {
             e.preventDefault();

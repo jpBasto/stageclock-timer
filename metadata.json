@@ -2,5 +2,5 @@
   "name": "StageClock",
   "description": "A high-contrast one-page presentation timer with a circular dial, fixed red overtime wedge, and past-zero counter.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

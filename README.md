@@ -23,7 +23,7 @@ Everything lives inside [`index.html`](./index.html) with embedded CSS and vanil
   - Red Overtime Zone configurable in **Seconds** (preset buttons automatically adapt to ~10%, 15%, 20%, and 25% of your selected speaking duration) or **Percent**, plus custom input.
 - **Focus View**: Expands the dial with a wider ring, removes extra metadata, hides configuration controls, and shrinks buttons to compact icon-only controls for clean stage or confidence-monitor viewing.
 - **Switchable Dark & Light Themes**: High-contrast dark stage mode and clean light mode, persisted locally alongside your last configuration via `localStorage`.
-- **Drift-Free Timing & Tab Title Sync**: Uses wall-clock timestamps and `requestAnimationFrame` (with background tab syncing) so elapsed time stays accurate even if you switch to your slide deck, while showing the live countdown in the browser tab title.
+- **Drift-Free Timing & Tab Title Sync**: Uses a monotonic clock (`performance.now()`) and `requestAnimationFrame` (with background tab syncing) so elapsed time stays accurate even if you switch to your slide deck, while showing the live countdown in the browser tab title.
 
 ## Quick Start
 
@@ -55,7 +55,7 @@ Because the entire app is contained in [`index.html`](./index.html), you can cus
 
 ## Optional Local Dev Server
 
-If you are working inside the full workspace with Node.js tooling:
+Not needed to use the timer. If you want a local server with live reload, the only dependency is Vite:
 
 ```bash
 npm install
