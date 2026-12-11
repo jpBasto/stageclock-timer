@@ -1,0 +1,1855 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StageClock — Presentation Urgency Timer</title>
+    <meta
+      name="description"
+      content="A high-contrast one-page presentation timer with a circular dial, fixed red overtime wedge, and past-zero counter."
+    />
+    <meta property="og:title" content="StageClock — Presentation Urgency Timer" />
+    <meta
+      property="og:description"
+      content="A high-contrast one-page presentation timer with a circular dial, fixed red overtime wedge, and past-zero counter."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #f8fafc;
+        --bg-surface: #ffffff;
+        --bg-muted: #f1f5f9;
+        --bg-muted-hover: #e2e8f0;
+        --bg-input: #f8fafc;
+        --bg-segment-active: #ffffff;
+        --border-subtle: #e2e8f0;
+        --border-input: #cbd5e1;
+        --text-primary: #0f172a;
+        --text-secondary: #334155;
+        --text-muted: #64748b;
+        --btn-primary-bg: #0f172a;
+        --btn-primary-hover: #1e293b;
+        --btn-primary-text: #ffffff;
+        --track-stroke: #e2e8f0;
+        --main-arc-stroke: #0f172a;
+        --main-wedge-fill: rgba(15, 23, 42, 0.035);
+        --red-accent: #dc2626;
+        --red-hover: #b91c1c;
+        --red-text: #dc2626;
+        --red-text-soft: rgba(220, 38, 38, 0.9);
+        --red-wedge-idle: rgba(220, 38, 38, 0.14);
+        --red-wedge-zone: rgba(220, 38, 38, 0.1);
+        --red-wedge-active: rgba(220, 38, 38, 0.22);
+        --red-track-faint: rgba(220, 38, 38, 0.25);
+        --amber-text: #d97706;
+        --tick-top: #94a3b8;
+        --dot-stroke: #ffffff;
+        font-family: "Outfit", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      html.dark {
+        --bg-canvas: #090b10;
+        --bg-surface: rgba(15, 23, 42, 0.75);
+        --bg-muted: #1e293b;
+        --bg-muted-hover: #334155;
+        --bg-input: #090b10;
+        --bg-segment-active: #020617;
+        --border-subtle: #1e293b;
+        --border-input: #334155;
+        --text-primary: #f8fafc;
+        --text-secondary: #cbd5e1;
+        --text-muted: #94a3b8;
+        --btn-primary-bg: #f1f5f9;
+        --btn-primary-hover: #ffffff;
+        --btn-primary-text: #020617;
+        --track-stroke: rgba(30, 41, 59, 0.9);
+        --main-arc-stroke: #f1f5f9;
+        --main-wedge-fill: rgba(241, 245, 249, 0.045);
+        --red-accent: #ef4444;
+        --red-hover: #dc2626;
+        --red-text: #f87171;
+        --red-text-soft: rgba(248, 113, 113, 0.9);
+        --red-wedge-idle: rgba(239, 68, 68, 0.18);
+        --red-wedge-zone: rgba(239, 68, 68, 0.14);
+        --red-wedge-active: rgba(239, 68, 68, 0.28);
+        --red-track-faint: rgba(239, 68, 68, 0.25);
+        --amber-text: #fbbf24;
+        --tick-top: #64748b;
+        --dot-stroke: #020617;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        transition: background-color 0.2s ease, color 0.2s ease;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      button,
+      input {
+        font-family: inherit;
+      }
+
+      button {
+        cursor: pointer;
+        border: none;
+        background: none;
+        padding: 0;
+        color: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--red-accent);
+        outline-offset: 2px;
+      }
+
+      .font-mono-timer {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* Header */
+      .app-header {
+        width: 100%;
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0 1.25rem;
+        height: 4rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2rem;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        font-size: 1.125rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-shrink: 0;
+      }
+
+      .header-btn {
+        height: 2.5rem;
+        padding: 0 0.875rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-surface);
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .header-btn:hover {
+        background-color: var(--bg-muted);
+      }
+
+      /* Main Layout */
+      .stage-main {
+        flex: 1;
+        width: 100%;
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: 0.5rem 1.25rem 2rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.75rem;
+      }
+
+      /* Dial Container */
+      .dial-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        user-select: none;
+        width: min(84vw, 420px);
+        height: min(84vw, 420px);
+        transition: width 0.25s ease, height 0.25s ease;
+      }
+
+      .dial-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .dial-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 0 3rem;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        margin-bottom: 0.5rem;
+        color: var(--text-muted);
+        transition: color 0.2s ease;
+      }
+
+      .status-row.is-speaking {
+        color: var(--text-secondary);
+      }
+
+      .status-row.is-paused {
+        color: var(--amber-text);
+      }
+
+      .status-row.is-danger {
+        color: var(--red-text);
+      }
+
+      .clock-readout {
+        font-size: clamp(2.75rem, 9vw, 4rem);
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: var(--text-primary);
+        transition: color 0.2s ease;
+      }
+
+      .clock-readout.is-danger {
+        color: var(--red-text);
+      }
+
+      .dial-subline {
+        margin-top: 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+
+      .dial-subline-red {
+        color: var(--red-text-soft);
+      }
+
+      /* Overtime Pulse Animation */
+      @keyframes overtime-ring-pulse {
+        0%,
+        100% {
+          opacity: 0.22;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.5;
+          transform: scale(1.028);
+        }
+      }
+
+      .animate-overtime-pulse {
+        animation: overtime-ring-pulse 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .animate-overtime-pulse {
+          animation: none;
+          opacity: 0.35;
+        }
+      }
+
+      /* Playback Controls */
+      .playback-area {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .playback-buttons {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .btn-primary {
+        height: 3rem;
+        padding: 0 2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.625rem;
+        border-radius: 0.75rem;
+        background-color: var(--btn-primary-bg);
+        color: var(--btn-primary-text);
+        font-size: 1rem;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .btn-primary:hover {
+        background-color: var(--btn-primary-hover);
+      }
+
+      .btn-primary.is-danger {
+        background-color: var(--red-accent);
+        color: #ffffff;
+      }
+
+      .btn-primary.is-danger:hover {
+        background-color: var(--red-hover);
+      }
+
+      .btn-secondary {
+        height: 3rem;
+        padding: 0 1.25rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 0.75rem;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-surface);
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, opacity 0.15s ease;
+      }
+
+      .btn-secondary:hover:not(:disabled) {
+        background-color: var(--bg-muted);
+      }
+
+      .btn-secondary:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .shortcuts-hint {
+        display: none;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      /* Config Panel */
+      .config-panel {
+        width: 100%;
+        max-width: 56rem;
+        border-radius: 1rem;
+        border: 1px solid var(--border-subtle);
+        background-color: var(--bg-surface);
+        padding: 1.25rem;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+      }
+
+      .config-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+
+      .config-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .config-col-right {
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      .col-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        min-height: 1.75rem;
+      }
+
+      .col-title {
+        margin: 0;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .col-note {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .preset-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .preset-btn {
+        height: 2.5rem;
+        padding: 0 0.875rem;
+        border-radius: 0.5rem;
+        background-color: var(--bg-muted);
+        color: var(--text-secondary);
+        font-size: 0.875rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .preset-btn:hover {
+        background-color: var(--bg-muted-hover);
+      }
+
+      .preset-btn.is-active {
+        background-color: var(--btn-primary-bg);
+        color: var(--btn-primary-text);
+      }
+
+      .preset-btn.is-active-red {
+        background-color: var(--red-accent);
+        color: #ffffff;
+      }
+
+      .segmented {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem;
+        border-radius: 0.5rem;
+        background-color: var(--bg-muted);
+        flex-shrink: 0;
+      }
+
+      .seg-btn {
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.375rem;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .seg-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .seg-btn.is-active {
+        background-color: var(--bg-segment-active);
+        color: var(--text-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      }
+
+      .custom-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-top: 0.25rem;
+      }
+
+      .custom-inputs {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .custom-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .input-unit-group {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+      }
+
+      .num-input {
+        width: 4rem;
+        height: 2.5rem;
+        padding: 0 0.625rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--border-input);
+        background-color: var(--bg-input);
+        color: var(--text-primary);
+        text-align: center;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+
+      .unit-text {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .threshold-summary {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .dial-mode-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--border-subtle);
+      }
+
+      /* Focus View Overrides */
+      body.focus-mode .header-btn {
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        gap: 0;
+      }
+
+      body.focus-mode .header-btn .btn-label {
+        display: none;
+      }
+
+      body.focus-mode .dial-wrap {
+        width: min(84vw, 66vh, 520px);
+        height: min(84vw, 66vh, 520px);
+      }
+
+      body.focus-mode .status-row {
+        font-size: 0.75rem;
+        margin-bottom: 0.375rem;
+      }
+
+      body.focus-mode .clock-readout {
+        font-size: 2.25rem;
+      }
+
+      body.focus-mode .dial-subline {
+        display: none;
+      }
+
+      body.focus-mode .btn-primary,
+      body.focus-mode .btn-secondary {
+        width: 2.25rem;
+        height: 2.25rem;
+        padding: 0;
+        gap: 0;
+        border-radius: 0.5rem;
+      }
+
+      body.focus-mode .btn-primary .btn-label,
+      body.focus-mode .btn-secondary .btn-label {
+        display: none;
+      }
+
+      body.focus-mode .shortcuts-hint,
+      body.focus-mode .config-panel {
+        display: none !important;
+      }
+
+      @media (min-width: 640px) {
+        .app-header,
+        .stage-main {
+          padding-left: 2rem;
+          padding-right: 2rem;
+        }
+        .stage-main {
+          gap: 2rem;
+        }
+        .header-actions {
+          gap: 0.75rem;
+        }
+        .config-panel {
+          padding: 1.5rem;
+        }
+        .shortcuts-hint {
+          display: flex;
+        }
+        body.focus-mode .dial-wrap {
+          width: min(74vw, 72vh, 520px);
+          height: min(74vw, 72vh, 520px);
+        }
+        body.focus-mode .status-row {
+          font-size: 0.875rem;
+        }
+        body.focus-mode .clock-readout {
+          font-size: 2.85rem;
+        }
+      }
+
+      @media (min-width: 768px) {
+        .config-grid {
+          grid-template-columns: 1fr 1fr;
+          gap: 2rem;
+        }
+        .config-col-right {
+          padding-top: 0;
+          padding-left: 2rem;
+          border-top: none;
+          border-left: 1px solid var(--border-subtle);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="app-header">
+      <span class="brand">StageClock</span>
+
+      <div class="header-actions">
+        <button
+          id="focus-btn"
+          type="button"
+          class="header-btn"
+          aria-pressed="false"
+          aria-label="Focus View"
+          title="Focus View (F)"
+        >
+          <span id="focus-icon" aria-hidden="true"></span>
+          <span id="focus-label" class="btn-label">Focus View</span>
+        </button>
+
+        <button
+          id="theme-btn"
+          type="button"
+          class="header-btn"
+          aria-label="Switch to light theme"
+          title="Switch to light theme (T)"
+        >
+          <span id="theme-icon" aria-hidden="true"></span>
+          <span id="theme-label" class="btn-label">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage-main">
+      <div class="dial-wrap">
+        <svg
+          id="dial-svg"
+          class="dial-svg"
+          viewBox="0 0 440 440"
+          role="img"
+          aria-label="Presentation timer"
+        >
+          <circle
+            id="overtime-pulse"
+            cx="220"
+            cy="220"
+            r="201"
+            fill="none"
+            stroke="var(--red-accent)"
+            stroke-width="8"
+            class="animate-overtime-pulse"
+            style="transform-origin: 220px 220px; display: none"
+          />
+
+          <circle
+            id="base-track"
+            cx="220"
+            cy="220"
+            r="180"
+            fill="none"
+            stroke="var(--track-stroke)"
+            stroke-width="22"
+          />
+
+          <path id="main-wedge" fill="var(--main-wedge-fill)" d="" />
+          <path id="fixed-red-wedge" fill="var(--red-wedge-idle)" d="" />
+          <path id="active-red-wedge" fill="var(--red-wedge-active)" d="" />
+
+          <path
+            id="fixed-red-track"
+            fill="none"
+            stroke="var(--red-track-faint)"
+            stroke-width="22"
+            stroke-linecap="butt"
+            d=""
+            style="display: none"
+          />
+
+          <path
+            id="main-arc"
+            fill="none"
+            stroke="var(--main-arc-stroke)"
+            stroke-width="22"
+            stroke-linecap="butt"
+            d=""
+          />
+
+          <path
+            id="active-red-arc"
+            fill="none"
+            stroke="var(--red-accent)"
+            stroke-width="22"
+            stroke-linecap="butt"
+            d=""
+          />
+
+          <line
+            id="boundary-tick"
+            stroke="var(--red-text)"
+            stroke-width="2.5"
+            x1="220"
+            y1="57"
+            x2="220"
+            y2="23"
+          />
+
+          <line
+            id="top-tick"
+            stroke="var(--tick-top)"
+            stroke-width="2"
+            x1="220"
+            y1="57"
+            x2="220"
+            y2="23"
+          />
+
+          <circle
+            id="progress-dot"
+            cx="220"
+            cy="40"
+            r="6"
+            fill="var(--main-arc-stroke)"
+            stroke="var(--dot-stroke)"
+            stroke-width="2.5"
+            style="display: none"
+          />
+        </svg>
+
+        <div class="dial-center">
+          <div id="status-row" class="status-row">
+            <span id="status-icon" aria-hidden="true" style="display: none"></span>
+            <span id="status-text">Ready</span>
+          </div>
+
+          <div id="clock-readout" class="clock-readout font-mono-timer">02:00</div>
+
+          <div class="dial-subline">
+            <span id="subline-total" class="font-mono-timer">2m total</span>
+            <span aria-hidden="true">·</span>
+            <span id="subline-red" class="font-mono-timer dial-subline-red">15s red (12.5%)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="playback-area">
+        <div class="playback-buttons">
+          <button
+            id="start-pause-btn"
+            type="button"
+            class="btn-primary"
+            aria-label="Start"
+            title="Start (Space)"
+          >
+            <span id="start-pause-icon" aria-hidden="true"></span>
+            <span id="start-pause-label" class="btn-label">Start</span>
+          </button>
+
+          <button
+            id="reset-btn"
+            type="button"
+            class="btn-secondary"
+            aria-label="Reset"
+            title="Reset (R)"
+            disabled
+          >
+            <span id="reset-icon" aria-hidden="true"></span>
+            <span class="btn-label">Reset</span>
+          </button>
+        </div>
+
+        <div class="shortcuts-hint">
+          <span>Space to start or pause</span>
+          <span aria-hidden="true">·</span>
+          <span>R to reset</span>
+          <span aria-hidden="true">·</span>
+          <span>F for focus view</span>
+          <span aria-hidden="true">·</span>
+          <span>T for theme</span>
+        </div>
+      </div>
+
+      <section class="config-panel" aria-label="Timer Configuration">
+        <div class="config-grid">
+          <!-- Column 1: Speaking Duration -->
+          <div class="config-col">
+            <div class="col-header">
+              <h2 class="col-title">Speaking Duration</h2>
+              <span id="running-reset-note" class="col-note" style="display: none">
+                Changing time resets run
+              </span>
+            </div>
+
+            <div id="duration-presets" class="preset-row"></div>
+
+            <div class="custom-row">
+              <div class="custom-inputs">
+                <span class="custom-label">Custom</span>
+                <div class="input-unit-group">
+                  <label class="sr-only" for="custom-minutes">Minutes</label>
+                  <input
+                    id="custom-minutes"
+                    type="text"
+                    inputmode="numeric"
+                    class="num-input font-mono-timer"
+                    aria-label="Custom minutes"
+                    value="2"
+                  />
+                  <span class="unit-text">min</span>
+                </div>
+                <div class="input-unit-group">
+                  <label class="sr-only" for="custom-seconds">Seconds</label>
+                  <input
+                    id="custom-seconds"
+                    type="text"
+                    inputmode="numeric"
+                    class="num-input font-mono-timer"
+                    aria-label="Custom seconds"
+                    value="00"
+                  />
+                  <span class="unit-text">sec</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Column 2: Red Overtime Zone -->
+          <div class="config-col config-col-right">
+            <div class="col-header">
+              <h2 class="col-title">Red Overtime Zone</h2>
+
+              <div class="segmented" role="group" aria-label="Red threshold unit">
+                <button id="mode-seconds-btn" type="button" class="seg-btn is-active">
+                  Seconds
+                </button>
+                <button id="mode-percent-btn" type="button" class="seg-btn">
+                  Percent
+                </button>
+              </div>
+            </div>
+
+            <div id="threshold-presets" class="preset-row"></div>
+
+            <div class="custom-row">
+              <div class="custom-inputs">
+                <span class="custom-label">Custom</span>
+                <label class="sr-only" for="custom-threshold">Custom red zone threshold</label>
+                <input
+                  id="custom-threshold"
+                  type="text"
+                  inputmode="decimal"
+                  class="num-input font-mono-timer"
+                  aria-label="Custom red threshold value"
+                  value="15"
+                />
+                <span id="threshold-unit-label" class="unit-text">sec</span>
+              </div>
+
+              <div id="threshold-summary" class="threshold-summary font-mono-timer">
+                Last 15s · 12.5%
+              </div>
+            </div>
+
+            <div class="dial-mode-row">
+              <span class="custom-label">Dial Display</span>
+              <div class="segmented" role="group" aria-label="Red zone dial display">
+                <button id="dial-wedge-btn" type="button" class="seg-btn is-active">
+                  Wedge
+                </button>
+                <button id="dial-round-btn" type="button" class="seg-btn">
+                  Extra Round
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var STORAGE_KEY = 'stageclock_preferences_v1';
+        var DURATION_PRESETS = [
+          { label: '2 min', seconds: 120 },
+          { label: '5 min', seconds: 300 },
+          { label: '10 min', seconds: 600 },
+          { label: '15 min', seconds: 900 },
+        ];
+        var PERCENT_PRESETS = [10, 15, 20, 25];
+
+        var ICONS = {
+          play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
+          pause: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>',
+          reset: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+          maximize: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+          minimize: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>',
+          sun: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>',
+          moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+          alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+          clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+        };
+
+        // Load saved preferences
+        function loadPreferences() {
+          var fallback = {
+            theme: 'dark',
+            config: {
+              totalSeconds: 120,
+              thresholdMode: 'seconds',
+              thresholdValue: 15,
+              dialMode: 'wedge',
+            },
+          };
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return fallback;
+            var parsed = JSON.parse(raw);
+            var theme = parsed && parsed.theme === 'light' ? 'light' : 'dark';
+            var totalSeconds =
+              parsed &&
+              parsed.config &&
+              typeof parsed.config.totalSeconds === 'number' &&
+              isFinite(parsed.config.totalSeconds)
+                ? Math.min(10800, Math.max(5, Math.round(parsed.config.totalSeconds)))
+                : 120;
+            var thresholdMode =
+              parsed && parsed.config && parsed.config.thresholdMode === 'percent'
+                ? 'percent'
+                : 'seconds';
+            var thresholdValue =
+              parsed &&
+              parsed.config &&
+              typeof parsed.config.thresholdValue === 'number' &&
+              isFinite(parsed.config.thresholdValue)
+                ? Math.max(1, parsed.config.thresholdValue)
+                : 15;
+            var dialMode =
+              parsed && parsed.config && parsed.config.dialMode === 'extra-round'
+                ? 'extra-round'
+                : 'wedge';
+            return {
+              theme: theme,
+              config: {
+                totalSeconds: totalSeconds,
+                thresholdMode: thresholdMode,
+                thresholdValue: thresholdValue,
+                dialMode: dialMode,
+              },
+            };
+          } catch (err) {
+            return fallback;
+          }
+        }
+
+        var initial = loadPreferences();
+        var state = {
+          theme: initial.theme,
+          config: initial.config,
+          status: 'idle', // 'idle' | 'running' | 'paused'
+          elapsedMs: 0,
+          focusMode: false,
+        };
+
+        var accumulatedMs = 0;
+        var runStartEpoch = null;
+        var rafId = null;
+        var bgIntervalId = null;
+
+        // DOM references
+        var el = {
+          focusBtn: document.getElementById('focus-btn'),
+          focusIcon: document.getElementById('focus-icon'),
+          focusLabel: document.getElementById('focus-label'),
+          themeBtn: document.getElementById('theme-btn'),
+          themeIcon: document.getElementById('theme-icon'),
+          themeLabel: document.getElementById('theme-label'),
+          dialSvg: document.getElementById('dial-svg'),
+          overtimePulse: document.getElementById('overtime-pulse'),
+          baseTrack: document.getElementById('base-track'),
+          mainWedge: document.getElementById('main-wedge'),
+          fixedRedWedge: document.getElementById('fixed-red-wedge'),
+          activeRedWedge: document.getElementById('active-red-wedge'),
+          fixedRedTrack: document.getElementById('fixed-red-track'),
+          mainArc: document.getElementById('main-arc'),
+          activeRedArc: document.getElementById('active-red-arc'),
+          boundaryTick: document.getElementById('boundary-tick'),
+          topTick: document.getElementById('top-tick'),
+          progressDot: document.getElementById('progress-dot'),
+          statusRow: document.getElementById('status-row'),
+          statusIcon: document.getElementById('status-icon'),
+          statusText: document.getElementById('status-text'),
+          clockReadout: document.getElementById('clock-readout'),
+          sublineTotal: document.getElementById('subline-total'),
+          sublineRed: document.getElementById('subline-red'),
+          startPauseBtn: document.getElementById('start-pause-btn'),
+          startPauseIcon: document.getElementById('start-pause-icon'),
+          startPauseLabel: document.getElementById('start-pause-label'),
+          resetBtn: document.getElementById('reset-btn'),
+          resetIcon: document.getElementById('reset-icon'),
+          runningResetNote: document.getElementById('running-reset-note'),
+          durationPresets: document.getElementById('duration-presets'),
+          customMinutes: document.getElementById('custom-minutes'),
+          customSeconds: document.getElementById('custom-seconds'),
+          modeSecondsBtn: document.getElementById('mode-seconds-btn'),
+          modePercentBtn: document.getElementById('mode-percent-btn'),
+          thresholdPresets: document.getElementById('threshold-presets'),
+          customThreshold: document.getElementById('custom-threshold'),
+          thresholdUnitLabel: document.getElementById('threshold-unit-label'),
+          thresholdSummary: document.getElementById('threshold-summary'),
+          dialWedgeBtn: document.getElementById('dial-wedge-btn'),
+          dialRoundBtn: document.getElementById('dial-round-btn'),
+        };
+
+        // Math & formatting helpers
+        function resolveRedThreshold(totalSeconds, mode, rawValue) {
+          var safeTotal = Math.max(5, Math.round(totalSeconds));
+          var maxAllowed = Math.max(1, Math.floor(safeTotal * 0.9));
+          var redSeconds;
+
+          if (mode === 'seconds') {
+            var clampedSec = Math.max(1, Math.round(rawValue || 1));
+            redSeconds = Math.min(clampedSec, maxAllowed);
+          } else {
+            var clampedPct = Math.min(90, Math.max(1, Number(rawValue) || 1));
+            redSeconds = Math.max(1, Math.round((safeTotal * clampedPct) / 100));
+            redSeconds = Math.min(redSeconds, maxAllowed);
+          }
+
+          var redRatio = redSeconds / safeTotal;
+          var redPercent = Math.round(redRatio * 1000) / 10;
+          return { redSeconds: redSeconds, redPercent: redPercent, redRatio: redRatio };
+        }
+
+        function formatSecondsString(totalSeconds) {
+          var safe = Math.max(0, Math.floor(totalSeconds));
+          var hours = Math.floor(safe / 3600);
+          var minutes = Math.floor((safe % 3600) / 60);
+          var seconds = safe % 60;
+          var mm = String(minutes).padStart(2, '0');
+          var ss = String(seconds).padStart(2, '0');
+          return hours > 0 ? hours + ':' + mm + ':' + ss : mm + ':' + ss;
+        }
+
+        function formatTimerClock(remainingMs) {
+          if (remainingMs > 0) {
+            return {
+              display: formatSecondsString(Math.ceil(remainingMs / 1000)),
+              isOvertimeCount: false,
+            };
+          }
+          var overtimeSec = Math.floor(Math.abs(remainingMs) / 1000);
+          if (overtimeSec === 0) {
+            return { display: formatSecondsString(0), isOvertimeCount: false };
+          }
+          return {
+            display: '+' + formatSecondsString(overtimeSec),
+            isOvertimeCount: true,
+          };
+        }
+
+        function formatCompactDuration(totalSeconds) {
+          var safe = Math.max(0, Math.round(totalSeconds));
+          var mins = Math.floor(safe / 60);
+          var secs = safe % 60;
+          if (mins === 0) return secs + 's';
+          if (secs === 0) return mins + 'm';
+          return mins + 'm ' + secs + 's';
+        }
+
+        function polarToCartesian(cx, cy, radius, angleDeg) {
+          var rad = ((angleDeg - 90) * Math.PI) / 180;
+          return {
+            x: cx + radius * Math.cos(rad),
+            y: cy + radius * Math.sin(rad),
+          };
+        }
+
+        function describeClockwiseArc(cx, cy, radius, startAngle, endAngle) {
+          var sweep = endAngle - startAngle;
+          if (sweep <= 0.05) return '';
+          if (sweep >= 359.95) {
+            var top = polarToCartesian(cx, cy, radius, 0);
+            var bottom = polarToCartesian(cx, cy, radius, 180);
+            return (
+              'M ' + top.x + ' ' + top.y +
+              ' A ' + radius + ' ' + radius + ' 0 1 1 ' + bottom.x + ' ' + bottom.y +
+              ' A ' + radius + ' ' + radius + ' 0 1 1 ' + top.x + ' ' + top.y
+            );
+          }
+          var start = polarToCartesian(cx, cy, radius, startAngle);
+          var end = polarToCartesian(cx, cy, radius, endAngle);
+          var largeArcFlag = sweep <= 180 ? '0' : '1';
+          return (
+            'M ' + start.x + ' ' + start.y +
+            ' A ' + radius + ' ' + radius + ' 0 ' + largeArcFlag + ' 1 ' + end.x + ' ' + end.y
+          );
+        }
+
+        function describeClockwiseWedge(cx, cy, radius, startAngle, endAngle) {
+          var sweep = endAngle - startAngle;
+          if (sweep <= 0.05) return '';
+          if (sweep >= 359.95) {
+            return (
+              'M ' + cx + ' ' + (cy - radius) +
+              ' A ' + radius + ' ' + radius + ' 0 1 1 ' + cx + ' ' + (cy + radius) +
+              ' A ' + radius + ' ' + radius + ' 0 1 1 ' + cx + ' ' + (cy - radius) + ' Z'
+            );
+          }
+          var start = polarToCartesian(cx, cy, radius, startAngle);
+          var end = polarToCartesian(cx, cy, radius, endAngle);
+          var largeArcFlag = sweep <= 180 ? '0' : '1';
+          return (
+            'M ' + cx + ' ' + cy +
+            ' L ' + start.x + ' ' + start.y +
+            ' A ' + radius + ' ' + radius + ' 0 ' + largeArcFlag + ' 1 ' + end.x + ' ' + end.y + ' Z'
+          );
+        }
+
+        function savePreferences() {
+          try {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({ theme: state.theme, config: state.config })
+            );
+          } catch (err) {
+            // Ignore storage errors
+          }
+        }
+
+        function syncThemeDom() {
+          if (state.theme === 'dark') {
+            document.documentElement.classList.add('dark');
+            el.themeIcon.innerHTML = ICONS.sun;
+            el.themeLabel.textContent = 'Light';
+            el.themeBtn.setAttribute('aria-label', 'Switch to light theme');
+            el.themeBtn.setAttribute('title', 'Switch to light theme (T)');
+          } else {
+            document.documentElement.classList.remove('dark');
+            el.themeIcon.innerHTML = ICONS.moon;
+            el.themeLabel.textContent = 'Dark';
+            el.themeBtn.setAttribute('aria-label', 'Switch to dark theme');
+            el.themeBtn.setAttribute('title', 'Switch to dark theme (T)');
+          }
+        }
+
+        function syncFocusDom() {
+          if (state.focusMode) {
+            document.body.classList.add('focus-mode');
+            el.focusIcon.innerHTML = ICONS.minimize;
+            el.focusLabel.textContent = 'Show Controls';
+            el.focusBtn.setAttribute('aria-label', 'Show Controls');
+            el.focusBtn.setAttribute('title', 'Show Controls (F)');
+            el.focusBtn.setAttribute('aria-pressed', 'true');
+          } else {
+            document.body.classList.remove('focus-mode');
+            el.focusIcon.innerHTML = ICONS.maximize;
+            el.focusLabel.textContent = 'Focus View';
+            el.focusBtn.setAttribute('aria-label', 'Focus View');
+            el.focusBtn.setAttribute('title', 'Focus View (F)');
+            el.focusBtn.setAttribute('aria-pressed', 'false');
+          }
+        }
+
+        function renderConfigPanel() {
+          var totalSeconds = state.config.totalSeconds;
+          var thresholdMode = state.config.thresholdMode;
+          var thresholdValue = state.config.thresholdValue;
+          var resolved = resolveRedThreshold(totalSeconds, thresholdMode, thresholdValue);
+
+          el.runningResetNote.style.display =
+            state.status === 'running' || state.status === 'paused' ? 'inline' : 'none';
+
+          // Duration presets
+          el.durationPresets.innerHTML = '';
+          DURATION_PRESETS.forEach(function (preset) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-btn' + (totalSeconds === preset.seconds ? ' is-active' : '');
+            btn.textContent = preset.label;
+            btn.addEventListener('click', function () {
+              updateDuration(preset.seconds);
+            });
+            el.durationPresets.appendChild(btn);
+          });
+
+          // Sync custom inputs only when not actively focused
+          if (document.activeElement !== el.customMinutes) {
+            el.customMinutes.value = String(Math.floor(totalSeconds / 60));
+          }
+          if (document.activeElement !== el.customSeconds) {
+            el.customSeconds.value = String(totalSeconds % 60).padStart(2, '0');
+          }
+
+          // Mode toggle
+          if (thresholdMode === 'seconds') {
+            el.modeSecondsBtn.classList.add('is-active');
+            el.modePercentBtn.classList.remove('is-active');
+            el.thresholdUnitLabel.textContent = 'sec';
+          } else {
+            el.modePercentBtn.classList.add('is-active');
+            el.modeSecondsBtn.classList.remove('is-active');
+            el.thresholdUnitLabel.textContent = '%';
+          }
+
+          // Dynamic seconds presets (~10%, 15%, 20%, 25% of speaking duration)
+          var presets;
+          if (thresholdMode === 'percent') {
+            presets = PERCENT_PRESETS.slice();
+          } else {
+            var maxRed = Math.max(1, Math.floor(totalSeconds * 0.9));
+            var seen = {};
+            presets = [];
+            PERCENT_PRESETS.forEach(function (pct) {
+              var sec = Math.min(maxRed, Math.max(1, Math.round((totalSeconds * pct) / 100)));
+              if (!seen[sec]) {
+                seen[sec] = true;
+                presets.push(sec);
+              }
+            });
+          }
+
+          el.thresholdPresets.innerHTML = '';
+          presets.forEach(function (val, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className =
+              'preset-btn' + (Math.round(thresholdValue) === val ? ' is-active-red' : '');
+            btn.textContent = thresholdMode === 'seconds' ? val + 's' : val + '%';
+            if (thresholdMode === 'seconds' && PERCENT_PRESETS[idx]) {
+              btn.title = '~' + PERCENT_PRESETS[idx] + '% of speaking duration';
+            }
+            btn.addEventListener('click', function () {
+              updateThreshold(thresholdMode, val);
+            });
+            el.thresholdPresets.appendChild(btn);
+          });
+
+          if (document.activeElement !== el.customThreshold) {
+            el.customThreshold.value = String(thresholdValue);
+          }
+
+          var isClamped =
+            (thresholdMode === 'seconds' && thresholdValue > resolved.redSeconds) ||
+            (thresholdMode === 'percent' && thresholdValue > 90);
+          el.thresholdSummary.textContent =
+            'Last ' +
+            formatCompactDuration(resolved.redSeconds) +
+            ' · ' +
+            resolved.redPercent +
+            '%' +
+            (isClamped ? ' (capped)' : '');
+
+          if (state.config.dialMode === 'extra-round') {
+            el.dialRoundBtn.classList.add('is-active');
+            el.dialWedgeBtn.classList.remove('is-active');
+          } else {
+            el.dialWedgeBtn.classList.add('is-active');
+            el.dialRoundBtn.classList.remove('is-active');
+          }
+        }
+
+        function renderDialAndControls() {
+          var CX = 220;
+          var CY = 220;
+          var ringStroke = state.focusMode ? 48 : 22;
+          var ringRadius = state.focusMode ? 168 : 180;
+          var innerWedgeRadius = ringRadius - ringStroke / 2;
+          var outerEdgeRadius = ringRadius + ringStroke / 2;
+
+          var totalSeconds = state.config.totalSeconds;
+          var resolved = resolveRedThreshold(
+            totalSeconds,
+            state.config.thresholdMode,
+            state.config.thresholdValue
+          );
+          var totalMs = totalSeconds * 1000;
+          var redMs = resolved.redSeconds * 1000;
+          var remainingMs = totalMs - state.elapsedMs;
+
+          var phase;
+          if (state.status === 'idle' && state.elapsedMs === 0) {
+            phase = 'ready';
+          } else if (remainingMs <= 0) {
+            phase = 'overtime';
+          } else if (remainingMs <= redMs) {
+            phase = 'red-zone';
+          } else {
+            phase = 'nominal';
+          }
+
+          var isExtraRound = state.config.dialMode === 'extra-round';
+          var mainMs = Math.max(1, totalMs - redMs);
+
+          // Update ring geometry for normal vs focus view
+          el.baseTrack.setAttribute('r', String(ringRadius));
+          el.baseTrack.setAttribute('stroke-width', String(ringStroke));
+          el.fixedRedTrack.setAttribute('stroke-width', String(ringStroke));
+          el.mainArc.setAttribute('stroke-width', String(ringStroke));
+          el.activeRedArc.setAttribute('stroke-width', String(ringStroke));
+          el.overtimePulse.setAttribute('r', String(outerEdgeRadius + 10));
+          el.overtimePulse.style.display = phase === 'overtime' ? 'block' : 'none';
+
+          var dotAngle = 0;
+
+          if (isExtraRound) {
+            el.boundaryTick.style.display = 'none';
+
+            if (phase === 'ready' || phase === 'nominal') {
+              var round1Ratio = Math.min(1, Math.max(0, state.elapsedMs / mainMs));
+              var round1Angle = round1Ratio * 360;
+              dotAngle = round1Angle;
+
+              el.mainArc.setAttribute(
+                'd',
+                describeClockwiseArc(CX, CY, ringRadius, round1Angle, 360)
+              );
+              el.mainWedge.setAttribute(
+                'd',
+                describeClockwiseWedge(CX, CY, innerWedgeRadius, round1Angle, 360)
+              );
+              el.fixedRedWedge.setAttribute('d', '');
+              el.fixedRedTrack.style.display = 'none';
+              el.activeRedArc.setAttribute('d', '');
+              el.activeRedWedge.setAttribute('d', '');
+            } else if (phase === 'red-zone') {
+              var round2Ratio = Math.min(
+                1,
+                Math.max(0, (state.elapsedMs - mainMs) / Math.max(1, redMs))
+              );
+              var round2Angle = round2Ratio * 360;
+              dotAngle = round2Angle;
+
+              el.mainArc.setAttribute('d', '');
+              el.mainWedge.setAttribute('d', '');
+              el.fixedRedWedge.setAttribute(
+                'd',
+                describeClockwiseWedge(CX, CY, innerWedgeRadius, 0, 360)
+              );
+              el.fixedRedWedge.setAttribute('fill', 'var(--red-wedge-zone)');
+              el.fixedRedTrack.setAttribute(
+                'd',
+                describeClockwiseArc(CX, CY, ringRadius, 0, 360)
+              );
+              el.fixedRedTrack.style.display = 'block';
+              el.activeRedArc.setAttribute(
+                'd',
+                describeClockwiseArc(CX, CY, ringRadius, round2Angle, 360)
+              );
+              el.activeRedWedge.setAttribute(
+                'd',
+                describeClockwiseWedge(CX, CY, innerWedgeRadius, round2Angle, 360)
+              );
+            } else {
+              // overtime
+              el.mainArc.setAttribute('d', '');
+              el.mainWedge.setAttribute('d', '');
+              el.fixedRedWedge.setAttribute(
+                'd',
+                describeClockwiseWedge(CX, CY, innerWedgeRadius, 0, 360)
+              );
+              el.fixedRedWedge.setAttribute('fill', 'var(--red-wedge-active)');
+              el.fixedRedTrack.style.display = 'none';
+              el.activeRedArc.setAttribute(
+                'd',
+                describeClockwiseArc(CX, CY, ringRadius, 0, 360)
+              );
+              el.activeRedWedge.setAttribute('d', '');
+            }
+          } else {
+            el.boundaryTick.style.display = 'block';
+
+            var clampedRatio = Math.min(1, Math.max(0, state.elapsedMs / Math.max(1, totalMs)));
+            var elapsedAngle = clampedRatio * 360;
+            var redStartAngle = (1 - resolved.redRatio) * 360;
+            dotAngle = elapsedAngle;
+
+            // Main arc & wedge
+            var mainArcPath =
+              elapsedAngle < redStartAngle - 0.1
+                ? describeClockwiseArc(CX, CY, ringRadius, elapsedAngle, redStartAngle)
+                : '';
+            var mainWedgePath =
+              elapsedAngle < redStartAngle - 0.1
+                ? describeClockwiseWedge(CX, CY, innerWedgeRadius, elapsedAngle, redStartAngle)
+                : '';
+            el.mainArc.setAttribute('d', mainArcPath);
+            el.mainWedge.setAttribute('d', mainWedgePath);
+
+            // Fixed red wedge
+            el.fixedRedWedge.setAttribute(
+              'd',
+              describeClockwiseWedge(CX, CY, innerWedgeRadius, redStartAngle, 360)
+            );
+            el.fixedRedWedge.setAttribute(
+              'fill',
+              phase === 'overtime'
+                ? 'var(--red-wedge-active)'
+                : phase === 'red-zone'
+                  ? 'var(--red-wedge-zone)'
+                  : 'var(--red-wedge-idle)'
+            );
+
+            // Fixed red track when draining inside red zone
+            var fixedRedArcPath = describeClockwiseArc(CX, CY, ringRadius, redStartAngle, 360);
+            if (phase === 'red-zone') {
+              el.fixedRedTrack.setAttribute('d', fixedRedArcPath);
+              el.fixedRedTrack.style.display = 'block';
+            } else {
+              el.fixedRedTrack.style.display = 'none';
+            }
+
+            // Active red arc & wedge
+            var activeRedStart =
+              phase === 'red-zone' ? Math.max(redStartAngle, elapsedAngle) : redStartAngle;
+            el.activeRedArc.setAttribute(
+              'd',
+              phase === 'overtime'
+                ? fixedRedArcPath
+                : describeClockwiseArc(CX, CY, ringRadius, activeRedStart, 360)
+            );
+            el.activeRedWedge.setAttribute(
+              'd',
+              phase === 'red-zone'
+                ? describeClockwiseWedge(CX, CY, innerWedgeRadius, activeRedStart, 360)
+                : ''
+            );
+
+            // Boundary radial line
+            var bIn = polarToCartesian(CX, CY, innerWedgeRadius - 6, redStartAngle);
+            var bOut = polarToCartesian(CX, CY, outerEdgeRadius + 6, redStartAngle);
+            el.boundaryTick.setAttribute('x1', String(bIn.x));
+            el.boundaryTick.setAttribute('y1', String(bIn.y));
+            el.boundaryTick.setAttribute('x2', String(bOut.x));
+            el.boundaryTick.setAttribute('y2', String(bOut.y));
+          }
+
+          var tIn = polarToCartesian(CX, CY, innerWedgeRadius - 6, 0);
+          var tOut = polarToCartesian(CX, CY, outerEdgeRadius + 6, 0);
+          el.topTick.setAttribute('x1', String(tIn.x));
+          el.topTick.setAttribute('y1', String(tIn.y));
+          el.topTick.setAttribute('x2', String(tOut.x));
+          el.topTick.setAttribute('y2', String(tOut.y));
+
+          // Progress dot
+          var showPointer =
+            (state.status === 'running' || state.status === 'paused') &&
+            state.elapsedMs > 0 &&
+            remainingMs > 0;
+          if (showPointer) {
+            var pos = polarToCartesian(CX, CY, ringRadius, dotAngle);
+            el.progressDot.setAttribute('cx', String(pos.x));
+            el.progressDot.setAttribute('cy', String(pos.y));
+            el.progressDot.setAttribute('r', state.focusMode ? '9' : '6');
+            el.progressDot.setAttribute(
+              'fill',
+              phase === 'red-zone' ? 'var(--red-accent)' : 'var(--main-arc-stroke)'
+            );
+            el.progressDot.style.display = 'block';
+          } else {
+            el.progressDot.style.display = 'none';
+          }
+
+          // Center readout & status
+          var formatted = formatTimerClock(remainingMs);
+          el.clockReadout.textContent = formatted.display;
+          var isDanger = phase === 'red-zone' || phase === 'overtime';
+          el.clockReadout.classList.toggle('is-danger', isDanger || formatted.isOvertimeCount);
+
+          var statusLabel;
+          el.statusRow.classList.remove('is-speaking', 'is-paused', 'is-danger');
+          if (phase === 'overtime') {
+            statusLabel = 'Overtime';
+            el.statusRow.classList.add('is-danger');
+            el.statusIcon.innerHTML = ICONS.alert;
+            el.statusIcon.style.display = 'inline-flex';
+          } else if (phase === 'red-zone') {
+            statusLabel = state.status === 'paused' ? 'Red Zone · Paused' : 'Red Zone · Wrap Up';
+            el.statusRow.classList.add('is-danger');
+            el.statusIcon.innerHTML = ICONS.alert;
+            el.statusIcon.style.display = 'inline-flex';
+          } else if (state.status === 'paused') {
+            statusLabel = 'Paused';
+            el.statusRow.classList.add('is-paused');
+            el.statusIcon.innerHTML = ICONS.clock;
+            el.statusIcon.style.display = 'inline-flex';
+          } else if (phase === 'nominal') {
+            statusLabel = 'Speaking';
+            el.statusRow.classList.add('is-speaking');
+            el.statusIcon.style.display = 'none';
+          } else {
+            statusLabel = 'Ready';
+            el.statusIcon.style.display = 'none';
+          }
+          el.statusText.textContent = statusLabel;
+          el.dialSvg.setAttribute(
+            'aria-label',
+            'Presentation timer ' + formatted.display + ', ' + statusLabel
+          );
+
+          el.sublineTotal.textContent = formatCompactDuration(totalSeconds) + ' total';
+          el.sublineRed.textContent =
+            formatCompactDuration(resolved.redSeconds) + ' red (' + resolved.redPercent + '%)';
+
+          // Playback buttons
+          var primaryLabel =
+            state.status === 'running'
+              ? 'Pause'
+              : state.status === 'paused'
+                ? 'Resume'
+                : 'Start';
+          el.startPauseLabel.textContent = primaryLabel;
+          el.startPauseIcon.innerHTML = state.status === 'running' ? ICONS.pause : ICONS.play;
+          el.startPauseBtn.setAttribute('aria-label', primaryLabel);
+          el.startPauseBtn.setAttribute('title', primaryLabel + ' (Space)');
+          el.startPauseBtn.classList.toggle('is-danger', isDanger);
+
+          el.resetBtn.disabled = state.status === 'idle' && state.elapsedMs === 0;
+
+          // Browser tab title
+          if (state.status === 'idle' && state.elapsedMs === 0) {
+            document.title = 'StageClock — Presentation Urgency Timer';
+          } else {
+            var suffix = phase === 'overtime' ? ' Overtime' : '';
+            document.title = formatted.display + suffix + ' · StageClock';
+          }
+        }
+
+        function stopTimingLoops() {
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          if (bgIntervalId !== null) {
+            clearInterval(bgIntervalId);
+            bgIntervalId = null;
+          }
+        }
+
+        // Timer actions
+        function tick() {
+          if (state.status !== 'running') {
+            rafId = null;
+            return;
+          }
+          if (runStartEpoch !== null) {
+            state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+          }
+          renderDialAndControls();
+          rafId = requestAnimationFrame(tick);
+        }
+
+        function startTimer() {
+          if (state.status === 'running') return;
+          runStartEpoch = Date.now();
+          state.status = 'running';
+          renderConfigPanel();
+          renderDialAndControls();
+          if (rafId === null) {
+            rafId = requestAnimationFrame(tick);
+          }
+          if (bgIntervalId === null) {
+            bgIntervalId = setInterval(function () {
+              if (state.status === 'running' && document.hidden && runStartEpoch !== null) {
+                state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+                renderDialAndControls();
+              }
+            }, 500);
+          }
+        }
+
+        function pauseTimer() {
+          if (state.status !== 'running') return;
+          if (runStartEpoch !== null) {
+            accumulatedMs += Date.now() - runStartEpoch;
+            runStartEpoch = null;
+            state.elapsedMs = accumulatedMs;
+          }
+          state.status = 'paused';
+          stopTimingLoops();
+          renderConfigPanel();
+          renderDialAndControls();
+        }
+
+        function toggleStartPause() {
+          if (state.status === 'running') {
+            pauseTimer();
+          } else {
+            startTimer();
+          }
+        }
+
+        function resetTimer() {
+          runStartEpoch = null;
+          accumulatedMs = 0;
+          state.elapsedMs = 0;
+          state.status = 'idle';
+          stopTimingLoops();
+          renderConfigPanel();
+          renderDialAndControls();
+        }
+
+        function updateDuration(newSeconds) {
+          var clamped = Math.min(10800, Math.max(5, Math.round(newSeconds)));
+          runStartEpoch = null;
+          accumulatedMs = 0;
+          state.elapsedMs = 0;
+          state.status = 'idle';
+          stopTimingLoops();
+          state.config.totalSeconds = clamped;
+          savePreferences();
+          renderConfigPanel();
+          renderDialAndControls();
+        }
+
+        function updateThreshold(mode, value) {
+          state.config.thresholdMode = mode;
+          state.config.thresholdValue = Math.max(1, value);
+          savePreferences();
+          renderConfigPanel();
+          renderDialAndControls();
+        }
+
+        function toggleTheme() {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          savePreferences();
+          syncThemeDom();
+        }
+
+        function toggleFocusMode() {
+          state.focusMode = !state.focusMode;
+          syncFocusDom();
+          renderDialAndControls();
+        }
+
+        // Event wiring
+        el.focusBtn.addEventListener('click', toggleFocusMode);
+        el.themeBtn.addEventListener('click', toggleTheme);
+        el.startPauseBtn.addEventListener('click', toggleStartPause);
+        el.resetBtn.addEventListener('click', resetTimer);
+
+        function commitCustomDuration() {
+          var mins = Math.max(
+            0,
+            Math.min(180, parseInt(el.customMinutes.value || '0', 10) || 0)
+          );
+          var secs = Math.max(
+            0,
+            Math.min(59, parseInt(el.customSeconds.value || '0', 10) || 0)
+          );
+          updateDuration(Math.max(5, mins * 60 + secs));
+        }
+
+        el.customMinutes.addEventListener('input', function (e) {
+          var cleaned = e.target.value.replace(/\D/g, '').slice(0, 3);
+          if (cleaned !== '' && parseInt(cleaned, 10) > 180) {
+            cleaned = '180';
+          }
+          e.target.value = cleaned;
+          if (cleaned !== '') {
+            commitCustomDuration();
+          }
+        });
+        el.customMinutes.addEventListener('blur', commitCustomDuration);
+        el.customMinutes.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            commitCustomDuration();
+            el.customMinutes.blur();
+          }
+        });
+
+        el.customSeconds.addEventListener('input', function (e) {
+          var cleaned = e.target.value.replace(/\D/g, '').slice(0, 2);
+          if (cleaned !== '' && parseInt(cleaned, 10) > 59) {
+            cleaned = '59';
+          }
+          e.target.value = cleaned;
+          if (cleaned !== '') {
+            commitCustomDuration();
+          }
+        });
+        el.customSeconds.addEventListener('blur', commitCustomDuration);
+        el.customSeconds.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            commitCustomDuration();
+            el.customSeconds.blur();
+          }
+        });
+
+        el.modeSecondsBtn.addEventListener('click', function () {
+          if (state.config.thresholdMode === 'seconds') return;
+          var resolved = resolveRedThreshold(
+            state.config.totalSeconds,
+            state.config.thresholdMode,
+            state.config.thresholdValue
+          );
+          updateThreshold('seconds', Math.max(1, resolved.redSeconds));
+        });
+
+        el.modePercentBtn.addEventListener('click', function () {
+          if (state.config.thresholdMode === 'percent') return;
+          var resolved = resolveRedThreshold(
+            state.config.totalSeconds,
+            state.config.thresholdMode,
+            state.config.thresholdValue
+          );
+          var approxPct = Math.max(1, Math.min(90, Math.round(resolved.redPercent)));
+          updateThreshold('percent', approxPct);
+        });
+
+        function updateDialMode(nextMode) {
+          if (state.config.dialMode === nextMode) return;
+          state.config.dialMode = nextMode;
+          savePreferences();
+          renderConfigPanel();
+          renderDialAndControls();
+        }
+
+        el.dialWedgeBtn.addEventListener('click', function () {
+          updateDialMode('wedge');
+        });
+
+        el.dialRoundBtn.addEventListener('click', function () {
+          updateDialMode('extra-round');
+        });
+
+        el.customThreshold.addEventListener('input', function (e) {
+          var cleaned;
+          if (state.config.thresholdMode === 'seconds') {
+            cleaned = e.target.value.replace(/\D/g, '');
+          } else {
+            cleaned = e.target.value
+              .replace(/[^\d.]/g, '')
+              .replace(/(\..*)\./g, '$1');
+          }
+          e.target.value = cleaned;
+          var parsed = parseFloat(cleaned);
+          if (!isNaN(parsed) && parsed >= 1) {
+            updateThreshold(state.config.thresholdMode, parsed);
+          }
+        });
+        el.customThreshold.addEventListener('blur', function () {
+          el.customThreshold.value = String(state.config.thresholdValue);
+        });
+        el.customThreshold.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            el.customThreshold.value = String(state.config.thresholdValue);
+            el.customThreshold.blur();
+          }
+        });
+
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && state.status === 'running' && runStartEpoch !== null) {
+            state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+            renderDialAndControls();
+          }
+        });
+
+        window.addEventListener('keydown', function (e) {
+          var target = e.target;
+          var isInput =
+            target &&
+            (target.tagName === 'INPUT' ||
+              target.tagName === 'TEXTAREA' ||
+              target.isContentEditable);
+
+          if (isInput) {
+            if (e.key === 'Escape') {
+              target.blur();
+            }
+            return;
+          }
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            toggleStartPause();
+          } else if (e.key === 'r' || e.key === 'R') {
+            e.preventDefault();
+            resetTimer();
+          } else if (e.key === 'f' || e.key === 'F') {
+            e.preventDefault();
+            toggleFocusMode();
+          } else if (e.key === 't' || e.key === 'T') {
+            e.preventDefault();
+            toggleTheme();
+          } else if (e.key === 'Escape' && state.focusMode) {
+            toggleFocusMode();
+          }
+        });
+
+        // Initial render
+        el.resetIcon.innerHTML = ICONS.reset;
+        syncThemeDom();
+        syncFocusDom();
+        renderConfigPanel();
+        renderDialAndControls();
+      })();
+    </script>
+  </body>
+</html>
