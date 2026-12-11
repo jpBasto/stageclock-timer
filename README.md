@@ -1,8 +1,12 @@
-# StageClock — Presentation & Speaker Urgency Timer
+# StageClock :: Presentation & Speaker Urgency Timer
 
 A zero-dependency, **single-file HTML** presentation countdown and speaker timer designed to give presenters clear visual pacing and urgency during talks, pitches, and workshops.
 
-Everything lives inside [`index.html`](./index.html) with embedded CSS and vanilla JavaScript—open it directly in any browser offline, share the file with colleagues, or host it as a static page on GitHub Pages.
+Everything lives inside [`index.html`](./index.html) with embedded CSS and vanilla JavaScript. Open it directly in any browser offline, share the file with colleagues, or host it as a static page on GitHub Pages.
+
+### ▶ [Launch Live Timer](https://jpbasto.github.io/stageclock-timer/)
+
+No install, no sign-up: opens straight in your browser.
 
 ![StageClock circular presentation timer showing speaking countdown and fixed red overtime wedge](./public/assets/aistudio/image_b99c9c4f.png)
 
@@ -16,7 +20,7 @@ Everything lives inside [`index.html`](./index.html) with embedded CSS and vanil
 
 - **Circular Urgency Dial with Two Display Modes**
   - **Wedge (Default)**: A single 360° circle empties clockwise toward a fixed red wedge marking your final wrap-up window at the end of the talk.
-  - **Extra Round**: Splits your talk into two full 360° rotations—Round 1 empties a clean neutral circle across your main speaking time (`total − wrap-up`), and Round 2 turns full red and empties clockwise across your wrap-up window.
+  - **Extra Round**: Splits your talk into two full 360° rotations: Round 1 empties a clean neutral circle across your main speaking time (`total − wrap-up`), and Round 2 turns full red and empties clockwise across your wrap-up window.
 - **Past-Zero Overtime Counter**: Keeps counting upward (`+00:01`, `+00:02`, ...) once time reaches `00:00`, paired with a subtle outer pulse (honoring `prefers-reduced-motion`).
 - **Quick Presets & Custom Timing**:
   - Speaking duration presets (`2 min`, `5 min`, `10 min`, `15 min`) plus custom minutes and seconds inputs (`5s` up to `180m`).
@@ -30,7 +34,7 @@ Everything lives inside [`index.html`](./index.html) with embedded CSS and vanil
 ### Option 1: Open Directly (No Build Required)
 
 1. Open [`index.html`](./index.html) and click **Download raw file** (or clone this repository).
-2. Double-click `index.html` to open it in any modern browser—works offline via `file://` with no Node.js or internet connection required.
+2. Double-click `index.html` to open it in any modern browser. It works offline via `file://` with no Node.js or internet connection required.
 
 ### Option 2: Host Free on GitHub Pages
 
