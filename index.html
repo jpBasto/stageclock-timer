@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>StageClock — Presentation Urgency Timer</title>
+    <title>StageClock :: Presentation Urgency Timer</title>
     <meta
       name="description"
       content="A high-contrast one-page presentation timer with a circular dial, fixed red overtime wedge, and past-zero counter."
     />
-    <meta property="og:title" content="StageClock — Presentation Urgency Timer" />
+    <meta property="og:title" content="StageClock :: Presentation Urgency Timer" />
     <meta
       property="og:description"
       content="A high-contrast one-page presentation timer with a circular dial, fixed red overtime wedge, and past-zero counter."
@@ -184,6 +184,10 @@
         white-space: nowrap;
         flex-shrink: 0;
         transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      a.header-btn {
+        text-decoration: none;
       }
 
       .header-btn:hover {
@@ -612,6 +616,18 @@
         display: none !important;
       }
 
+      /* Narrow phones: icon-only header buttons so all three fit */
+      @media (max-width: 479px) {
+        .header-btn {
+          width: 2.5rem;
+          padding: 0;
+          gap: 0;
+        }
+        .header-btn .btn-label {
+          display: none;
+        }
+      }
+
       @media (min-width: 640px) {
         .app-header,
         .stage-main {
@@ -661,6 +677,19 @@
       <span class="brand">StageClock</span>
 
       <div class="header-actions">
+        <a
+          id="help-link"
+          class="header-btn"
+          href="https://github.com/jpbasto/stageclock-timer#readme"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Help and source code on GitHub (opens in a new tab)"
+          title="Help and source code on GitHub"
+        >
+          <span aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></span>
+          <span class="btn-label">Help</span>
+        </a>
+
         <button
           id="focus-btn"
           type="button"
@@ -956,6 +985,15 @@
           clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
         };
 
+        // Swap an icon only when it changes. The dial re-renders every animation
+        // frame, and replacing the SVG under the pointer between mousedown and
+        // mouseup cancels the click on the button that contains it.
+        function setIcon(node, svg) {
+          if (node.dataset.icon === svg) return;
+          node.dataset.icon = svg;
+          node.innerHTML = svg;
+        }
+
         // Load saved preferences
         function loadPreferences() {
           var fallback = {
@@ -1186,13 +1224,13 @@
         function syncThemeDom() {
           if (state.theme === 'dark') {
             document.documentElement.classList.add('dark');
-            el.themeIcon.innerHTML = ICONS.sun;
+            setIcon(el.themeIcon, ICONS.sun);
             el.themeLabel.textContent = 'Light';
             el.themeBtn.setAttribute('aria-label', 'Switch to light theme');
             el.themeBtn.setAttribute('title', 'Switch to light theme (T)');
           } else {
             document.documentElement.classList.remove('dark');
-            el.themeIcon.innerHTML = ICONS.moon;
+            setIcon(el.themeIcon, ICONS.moon);
             el.themeLabel.textContent = 'Dark';
             el.themeBtn.setAttribute('aria-label', 'Switch to dark theme');
             el.themeBtn.setAttribute('title', 'Switch to dark theme (T)');
@@ -1202,14 +1240,14 @@
         function syncFocusDom() {
           if (state.focusMode) {
             document.body.classList.add('focus-mode');
-            el.focusIcon.innerHTML = ICONS.minimize;
+            setIcon(el.focusIcon, ICONS.minimize);
             el.focusLabel.textContent = 'Show Controls';
             el.focusBtn.setAttribute('aria-label', 'Show Controls');
             el.focusBtn.setAttribute('title', 'Show Controls (F)');
             el.focusBtn.setAttribute('aria-pressed', 'true');
           } else {
             document.body.classList.remove('focus-mode');
-            el.focusIcon.innerHTML = ICONS.maximize;
+            setIcon(el.focusIcon, ICONS.maximize);
             el.focusLabel.textContent = 'Focus View';
             el.focusBtn.setAttribute('aria-label', 'Focus View');
             el.focusBtn.setAttribute('title', 'Focus View (F)');
@@ -1261,7 +1299,9 @@
           // Dynamic seconds presets (~10%, 15%, 20%, 25% of speaking duration)
           var presets;
           if (thresholdMode === 'percent') {
-            presets = PERCENT_PRESETS.slice();
+            presets = PERCENT_PRESETS.map(function (pct) {
+              return { value: pct, pct: pct };
+            });
           } else {
             var maxRed = Math.max(1, Math.floor(totalSeconds * 0.9));
             var seen = {};
@@ -1270,20 +1310,21 @@
               var sec = Math.min(maxRed, Math.max(1, Math.round((totalSeconds * pct) / 100)));
               if (!seen[sec]) {
                 seen[sec] = true;
-                presets.push(sec);
+                presets.push({ value: sec, pct: pct });
               }
             });
           }
 
           el.thresholdPresets.innerHTML = '';
-          presets.forEach(function (val, idx) {
+          presets.forEach(function (preset) {
+            var val = preset.value;
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className =
               'preset-btn' + (Math.round(thresholdValue) === val ? ' is-active-red' : '');
             btn.textContent = thresholdMode === 'seconds' ? val + 's' : val + '%';
-            if (thresholdMode === 'seconds' && PERCENT_PRESETS[idx]) {
-              btn.title = '~' + PERCENT_PRESETS[idx] + '% of speaking duration';
+            if (thresholdMode === 'seconds') {
+              btn.title = '~' + preset.pct + '% of speaking duration';
             }
             btn.addEventListener('click', function () {
               updateThreshold(thresholdMode, val);
@@ -1525,19 +1566,19 @@
           var statusLabel;
           el.statusRow.classList.remove('is-speaking', 'is-paused', 'is-danger');
           if (phase === 'overtime') {
-            statusLabel = 'Overtime';
+            statusLabel = state.status === 'paused' ? 'Overtime · Paused' : 'Overtime';
             el.statusRow.classList.add('is-danger');
-            el.statusIcon.innerHTML = ICONS.alert;
+            setIcon(el.statusIcon, ICONS.alert);
             el.statusIcon.style.display = 'inline-flex';
           } else if (phase === 'red-zone') {
             statusLabel = state.status === 'paused' ? 'Red Zone · Paused' : 'Red Zone · Wrap Up';
             el.statusRow.classList.add('is-danger');
-            el.statusIcon.innerHTML = ICONS.alert;
+            setIcon(el.statusIcon, ICONS.alert);
             el.statusIcon.style.display = 'inline-flex';
           } else if (state.status === 'paused') {
             statusLabel = 'Paused';
             el.statusRow.classList.add('is-paused');
-            el.statusIcon.innerHTML = ICONS.clock;
+            setIcon(el.statusIcon, ICONS.clock);
             el.statusIcon.style.display = 'inline-flex';
           } else if (phase === 'nominal') {
             statusLabel = 'Speaking';
@@ -1565,7 +1606,7 @@
                 ? 'Resume'
                 : 'Start';
           el.startPauseLabel.textContent = primaryLabel;
-          el.startPauseIcon.innerHTML = state.status === 'running' ? ICONS.pause : ICONS.play;
+          setIcon(el.startPauseIcon, state.status === 'running' ? ICONS.pause : ICONS.play);
           el.startPauseBtn.setAttribute('aria-label', primaryLabel);
           el.startPauseBtn.setAttribute('title', primaryLabel + ' (Space)');
           el.startPauseBtn.classList.toggle('is-danger', isDanger);
@@ -1574,7 +1615,7 @@
 
           // Browser tab title
           if (state.status === 'idle' && state.elapsedMs === 0) {
-            document.title = 'StageClock — Presentation Urgency Timer';
+            document.title = 'StageClock :: Presentation Urgency Timer';
           } else {
             var suffix = phase === 'overtime' ? ' Overtime' : '';
             document.title = formatted.display + suffix + ' · StageClock';
@@ -1599,7 +1640,7 @@
             return;
           }
           if (runStartEpoch !== null) {
-            state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+            state.elapsedMs = accumulatedMs + (performance.now() - runStartEpoch);
           }
           renderDialAndControls();
           rafId = requestAnimationFrame(tick);
@@ -1607,7 +1648,7 @@
 
         function startTimer() {
           if (state.status === 'running') return;
-          runStartEpoch = Date.now();
+          runStartEpoch = performance.now();
           state.status = 'running';
           renderConfigPanel();
           renderDialAndControls();
@@ -1617,7 +1658,7 @@
           if (bgIntervalId === null) {
             bgIntervalId = setInterval(function () {
               if (state.status === 'running' && document.hidden && runStartEpoch !== null) {
-                state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+                state.elapsedMs = accumulatedMs + (performance.now() - runStartEpoch);
                 renderDialAndControls();
               }
             }, 500);
@@ -1627,7 +1668,7 @@
         function pauseTimer() {
           if (state.status !== 'running') return;
           if (runStartEpoch !== null) {
-            accumulatedMs += Date.now() - runStartEpoch;
+            accumulatedMs += performance.now() - runStartEpoch;
             runStartEpoch = null;
             state.elapsedMs = accumulatedMs;
           }
@@ -1703,7 +1744,13 @@
             0,
             Math.min(59, parseInt(el.customSeconds.value || '0', 10) || 0)
           );
-          updateDuration(Math.max(5, mins * 60 + secs));
+          var next = Math.max(5, mins * 60 + secs);
+          if (next === state.config.totalSeconds) {
+            // Nothing changed: restore formatting without resetting a running timer
+            renderConfigPanel();
+            return;
+          }
+          updateDuration(next);
         }
 
         el.customMinutes.addEventListener('input', function (e) {
@@ -1712,9 +1759,6 @@
             cleaned = '180';
           }
           e.target.value = cleaned;
-          if (cleaned !== '') {
-            commitCustomDuration();
-          }
         });
         el.customMinutes.addEventListener('blur', commitCustomDuration);
         el.customMinutes.addEventListener('keydown', function (e) {
@@ -1730,9 +1774,6 @@
             cleaned = '59';
           }
           e.target.value = cleaned;
-          if (cleaned !== '') {
-            commitCustomDuration();
-          }
         });
         el.customSeconds.addEventListener('blur', commitCustomDuration);
         el.customSeconds.addEventListener('keydown', function (e) {
@@ -1806,7 +1847,7 @@
 
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden && state.status === 'running' && runStartEpoch !== null) {
-            state.elapsedMs = accumulatedMs + (Date.now() - runStartEpoch);
+            state.elapsedMs = accumulatedMs + (performance.now() - runStartEpoch);
             renderDialAndControls();
           }
         });
@@ -1826,6 +1867,9 @@
             return;
           }
 
+          // Leave browser and OS shortcuts (Ctrl/Cmd+R, Ctrl/Cmd+F, ...) alone
+          if (e.ctrlKey || e.metaKey || e.altKey) return;
+
           if (e.code === 'Space') {
             e.preventDefault();
             toggleStartPause();
@@ -1844,7 +1888,7 @@
         });
 
         // Initial render
-        el.resetIcon.innerHTML = ICONS.reset;
+        setIcon(el.resetIcon, ICONS.reset);
         syncThemeDom();
         syncFocusDom();
         renderConfigPanel();
